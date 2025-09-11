@@ -1,30 +1,30 @@
-const express = require('express');
-const Resume = require('../models/Resume');
-const { isAuthenticated, checkAnalysisLimits } = require('../middleware/auth');
+const express = require("express");
+const Resume = require("../models/Resume");
+const { isAuthenticated, checkAnalysisLimits } = require("../middleware/auth");
 
 const router = express.Router();
 
 // @route   GET /api/resumes
 // @desc    Get all user's resumes
 // @access  Private
-router.get('/', isAuthenticated, async (req, res) => {
+router.get("/", isAuthenticated, async (req, res) => {
   try {
     const resumes = await Resume.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
-      .populate('userId', 'name email');
+      .populate("userId", "name email");
 
     res.status(200).json({
-      status: 'success',
+      status: "success",
       results: resumes.length,
       data: {
-        resumes
-      }
+        resumes,
+      },
     });
   } catch (error) {
-    console.error('Get resumes error:', error);
+    console.error("Get resumes error:", error);
     res.status(500).json({
-      status: 'error',
-      message: 'Error fetching resumes'
+      status: "error",
+      message: "Error fetching resumes",
     });
   }
 });
@@ -32,31 +32,31 @@ router.get('/', isAuthenticated, async (req, res) => {
 // @route   GET /api/resumes/:id
 // @desc    Get a specific resume
 // @access  Private
-router.get('/:id', isAuthenticated, async (req, res) => {
+router.get("/:id", isAuthenticated, async (req, res) => {
   try {
-    const resume = await Resume.findOne({ 
-      _id: req.params.id, 
-      userId: req.user._id 
-    }).populate('userId', 'name email');
+    const resume = await Resume.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    }).populate("userId", "name email");
 
     if (!resume) {
       return res.status(404).json({
-        status: 'fail',
-        message: 'No resume found with that ID'
+        status: "fail",
+        message: "No resume found with that ID",
       });
     }
 
     res.status(200).json({
-      status: 'success',
+      status: "success",
       data: {
-        resume
-      }
+        resume,
+      },
     });
   } catch (error) {
-    console.error('Get resume error:', error);
+    console.error("Get resume error:", error);
     res.status(500).json({
-      status: 'error',
-      message: 'Error fetching resume'
+      status: "error",
+      message: "Error fetching resume",
     });
   }
 });
@@ -64,14 +64,14 @@ router.get('/:id', isAuthenticated, async (req, res) => {
 // @route   POST /api/resumes
 // @desc    Save a resume with analysis
 // @access  Private
-router.post('/', isAuthenticated, async (req, res) => {
+router.post("/", isAuthenticated, async (req, res) => {
   try {
     const { originalText, optimizedText, analysis } = req.body;
 
     if (!originalText) {
       return res.status(400).json({
-        status: 'fail',
-        message: 'Original resume text is required'
+        status: "fail",
+        message: "Original resume text is required",
       });
     }
 
@@ -79,22 +79,22 @@ router.post('/', isAuthenticated, async (req, res) => {
     const resume = await Resume.create({
       userId: req.user._id,
       originalText,
-      optimizedText: optimizedText || '',
-      analyses: analysis ? [analysis] : []
+      optimizedText: optimizedText || "",
+      analyses: analysis ? [analysis] : [],
     });
 
     res.status(201).json({
-      status: 'success',
-      message: 'Resume saved successfully',
+      status: "success",
+      message: "Resume saved successfully",
       data: {
-        resume
-      }
+        resume,
+      },
     });
   } catch (error) {
-    console.error('Save resume error:', error);
+    console.error("Save resume error:", error);
     res.status(500).json({
-      status: 'error',
-      message: 'Error saving resume'
+      status: "error",
+      message: "Error saving resume",
     });
   }
 });
@@ -102,17 +102,17 @@ router.post('/', isAuthenticated, async (req, res) => {
 // @route   PUT /api/resumes/:id
 // @desc    Update a resume
 // @access  Private
-router.put('/:id', isAuthenticated, async (req, res) => {
+router.put("/:id", isAuthenticated, async (req, res) => {
   try {
-    const resume = await Resume.findOne({ 
-      _id: req.params.id, 
-      userId: req.user._id 
+    const resume = await Resume.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
     });
 
     if (!resume) {
       return res.status(404).json({
-        status: 'fail',
-        message: 'No resume found with that ID'
+        status: "fail",
+        message: "No resume found with that ID",
       });
     }
 
@@ -128,17 +128,17 @@ router.put('/:id', isAuthenticated, async (req, res) => {
     await resume.save();
 
     res.status(200).json({
-      status: 'success',
-      message: 'Resume updated successfully',
+      status: "success",
+      message: "Resume updated successfully",
       data: {
-        resume
-      }
+        resume,
+      },
     });
   } catch (error) {
-    console.error('Update resume error:', error);
+    console.error("Update resume error:", error);
     res.status(500).json({
-      status: 'error',
-      message: 'Error updating resume'
+      status: "error",
+      message: "Error updating resume",
     });
   }
 });
@@ -146,29 +146,29 @@ router.put('/:id', isAuthenticated, async (req, res) => {
 // @route   DELETE /api/resumes/:id
 // @desc    Delete a resume
 // @access  Private
-router.delete('/:id', isAuthenticated, async (req, res) => {
+router.delete("/:id", isAuthenticated, async (req, res) => {
   try {
-    const resume = await Resume.findOneAndDelete({ 
-      _id: req.params.id, 
-      userId: req.user._id 
+    const resume = await Resume.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
     });
 
     if (!resume) {
       return res.status(404).json({
-        status: 'fail',
-        message: 'No resume found with that ID'
+        status: "fail",
+        message: "No resume found with that ID",
       });
     }
 
     res.status(204).json({
-      status: 'success',
-      data: null
+      status: "success",
+      data: null,
     });
   } catch (error) {
-    console.error('Delete resume error:', error);
+    console.error("Delete resume error:", error);
     res.status(500).json({
-      status: 'error',
-      message: 'Error deleting resume'
+      status: "error",
+      message: "Error deleting resume",
     });
   }
 });
@@ -176,85 +176,93 @@ router.delete('/:id', isAuthenticated, async (req, res) => {
 // @route   POST /api/resumes/:id/analyze
 // @desc    Add new analysis to existing resume
 // @access  Private
-router.post('/:id/analyze', isAuthenticated, checkAnalysisLimits, async (req, res) => {
-  try {
-    const resume = await Resume.findOne({ 
-      _id: req.params.id, 
-      userId: req.user._id 
-    });
-
-    if (!resume) {
-      return res.status(404).json({
-        status: 'fail',
-        message: 'No resume found with that ID'
+router.post(
+  "/:id/analyze",
+  isAuthenticated,
+  checkAnalysisLimits,
+  async (req, res) => {
+    try {
+      const resume = await Resume.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
       });
-    }
 
-    const { analysis } = req.body;
-
-    if (!analysis) {
-      return res.status(400).json({
-        status: 'fail',
-        message: 'Analysis data is required'
-      });
-    }
-
-    // Add new analysis
-    resume.analyses.push(analysis);
-    await resume.save();
-
-    // Increment user's analysis count
-    req.user.analysisCount += 1;
-    await req.user.save({ validateBeforeSave: false });
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Analysis added successfully',
-      data: {
-        resume
+      if (!resume) {
+        return res.status(404).json({
+          status: "fail",
+          message: "No resume found with that ID",
+        });
       }
-    });
-  } catch (error) {
-    console.error('Add analysis error:', error);
-    res.status(500).json({
-      status: 'error',
-      message: 'Error adding analysis'
-    });
+
+      const { analysis } = req.body;
+
+      if (!analysis) {
+        return res.status(400).json({
+          status: "fail",
+          message: "Analysis data is required",
+        });
+      }
+
+      // Add new analysis
+      resume.analyses.push(analysis);
+      await resume.save();
+
+      // Increment user's analysis count
+      req.user.analysisCount += 1;
+      await req.user.save({ validateBeforeSave: false });
+
+      res.status(200).json({
+        status: "success",
+        message: "Analysis added successfully",
+        data: {
+          resume,
+        },
+      });
+    } catch (error) {
+      console.error("Add analysis error:", error);
+      res.status(500).json({
+        status: "error",
+        message: "Error adding analysis",
+      });
+    }
   }
-});
+);
 
 // @route   GET /api/resumes/stats/overview
 // @desc    Get user's resume statistics
 // @access  Private
-router.get('/stats/overview', isAuthenticated, async (req, res) => {
+router.get("/stats/overview", isAuthenticated, async (req, res) => {
   try {
     const totalResumes = await Resume.countDocuments({ userId: req.user._id });
     const resumes = await Resume.find({ userId: req.user._id });
-    
-    const totalAnalyses = resumes.reduce((sum, resume) => sum + resume.analyses.length, 0);
+
+    const totalAnalyses = resumes.reduce(
+      (sum, resume) => sum + resume.analyses.length,
+      0
+    );
     const recentResumes = await Resume.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
       .limit(5)
-      .populate('userId', 'name email');
+      .populate("userId", "name email");
 
     res.status(200).json({
-      status: 'success',
+      status: "success",
       data: {
         stats: {
           totalResumes,
           totalAnalyses,
           analysisCount: req.user.analysisCount,
           maxAnalyses: req.user.maxAnalyses,
-          isPremium: req.user.isPremium
+          isPremium: req.user.isPremium,
         },
-        recentResumes
-      }
+        recentResumes,
+      },
     });
   } catch (error) {
-    console.error('Get stats error:', error);
+    console.error("Get stats error:", error);
     res.status(500).json({
-      status: 'error',
-      message: 'Error fetching statistics'
+      status: "error",
+      message: "Error fetching statistics",
     });
   }
 });

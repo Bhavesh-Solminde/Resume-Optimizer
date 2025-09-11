@@ -1,34 +1,36 @@
 const express = require("express");
 const cors = require("cors");
-const helmet = require('helmet');
-const session = require('express-session');
-const MongoStore = require('connect-mongo');
-const mongoose = require('mongoose');
-const passport = require('passport');
-const cookieParser = require('cookie-parser');
+const helmet = require("helmet");
+const session = require("express-session");
+const MongoStore = require("connect-mongo");
+const mongoose = require("mongoose");
+const passport = require("passport");
+const cookieParser = require("cookie-parser");
 const dotenv = require("dotenv");
 const OpenAI = require("openai");
+const multer = require("multer");
+const pdf = require("pdf-parse");
 
 // Load environment variables
 dotenv.config();
 
 // Import passport configuration
-require('./config/passport');
+require("./config/passport");
 
 // Import middleware
-const { apiLimiter, analysisLimiter } = require('./middleware/auth');
+const { apiLimiter, analysisLimiter } = require("./middleware/auth");
 
 // Initialize Express app
 const app = express();
-const port = 8080;
+const port = 5000;
 
 // Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/resume-optimizer', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-.then(() => console.log('Connected to MongoDB'))
-.catch(err => console.error('MongoDB connection error:', err));
+mongoose
+  .connect(
+    process.env.MONGODB_URI || "mongodb://localhost:27017/resume-optimizer"
+  )
+  .then(() => console.log("Connected to MongoDB"))
+  .catch((err) => console.error("MongoDB connection error:", err));
 
 // Initialize OpenAI client
 const openai = new OpenAI({
@@ -40,20 +42,23 @@ app.use(helmet());
 app.use(apiLimiter);
 
 // Session configuration
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'fallback-secret-key',
-  resave: false,
-  saveUninitialized: false,
-  store: MongoStore.create({
-    mongoUrl: process.env.MONGODB_URI || 'mongodb://localhost:27017/resume-optimizer',
-    touchAfter: 24 * 3600 // lazy session update
-  }),
-  cookie: {
-    secure: process.env.NODE_ENV === 'production',
-    httpOnly: true,
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-  }
-}));
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "fallback-secret-key",
+    resave: false,
+    saveUninitialized: false,
+    store: MongoStore.create({
+      mongoUrl:
+        process.env.MONGODB_URI || "mongodb://localhost:27017/resume-optimizer",
+      touchAfter: 24 * 3600, // lazy session update
+    }),
+    cookie: {
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    },
+  })
+);
 
 // Passport middleware
 app.use(passport.initialize());
@@ -61,19 +66,116 @@ app.use(passport.session());
 
 // Basic middleware
 app.use(cookieParser());
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: [
+      process.env.CLIENT_URL || "http://localhost:5173",
+      "http://localhost:5174",
+      "http://localhost:5175",
+      "http://localhost:5176",
+      "http://localhost:3000",
+    ],
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: "10mb" }));
 
-// Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/resumes', require('./routes/resumes'));
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === "application/pdf") {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF files are allowed"), false);
+    }
+  },
+});
 
-// Streaming Analysis Endpoint with rate limiting
+// PDF text extraction endpoint
+app.post("/extract-text", upload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const data = await pdf(req.file.buffer);
+    res.json({ text: data.text });
+  } catch (error) {
+    console.error("PDF extraction error:", error);
+    res.status(500).json({ error: "Failed to extract text from PDF" });
+  }
+});
+
+// Routes
+app.use("/api/auth", require("./routes/auth"));
+app.use("/api/resumes", require("./routes/resumes"));
+
+// Streaming Analysis Endpoint with authentication and rate limiting
 app.post("/api/analyze", analysisLimiter, async (req, res) => {
   try {
+    // Check for JWT token
+    const token = req.headers.authorization?.startsWith("Bearer")
+      ? req.headers.authorization.split(" ")[1]
+      : req.cookies?.jwt;
+
+    if (!token) {
+      res.write(
+        `data: ${JSON.stringify({
+          error: "You must be logged in to analyze resumes",
+        })}\n\n`
+      );
+      res.end();
+      return;
+    }
+
+    // Verify token and get user
+    let user;
+    try {
+      const jwt = require("jsonwebtoken");
+      const User = require("./models/User");
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET || "fallback-secret"
+      );
+      user = await User.findById(decoded.id);
+
+      if (!user) {
+        res.write(
+          `data: ${JSON.stringify({
+            error: "Invalid user token",
+          })}\n\n`
+        );
+        res.end();
+        return;
+      }
+    } catch (error) {
+      res.write(
+        `data: ${JSON.stringify({
+          error: "Invalid authentication token",
+        })}\n\n`
+      );
+      res.end();
+      return;
+    }
+
+    // Check usage limits
+    if (!user.canAnalyze()) {
+      const usage = user.getRemainingAnalyses();
+      res.write(
+        `data: ${JSON.stringify({
+          error: "Analysis limit reached",
+          usageLimit: true,
+          usage: usage,
+        })}\n\n`
+      );
+      res.end();
+      return;
+    }
+
     // Set SSE headers
     res.writeHead(200, {
       "Content-Type": "text/event-stream",
@@ -83,12 +185,12 @@ app.post("/api/analyze", analysisLimiter, async (req, res) => {
       "Access-Control-Allow-Headers": "Cache-Control",
     });
 
-    const { resumeText, jobDescriptionText } = req.body;
+    const { resumeText } = req.body;
 
-    if (!resumeText || !jobDescriptionText) {
+    if (!resumeText) {
       res.write(
         `data: ${JSON.stringify({
-          error: "Resume text and job description are required",
+          error: "Resume text is required",
         })}\n\n`
       );
       res.end();
@@ -96,16 +198,13 @@ app.post("/api/analyze", analysisLimiter, async (req, res) => {
     }
 
     try {
-      // Master OpenAI prompt
-      const prompt = `You are an expert AI career coach and resume analyst. Analyze the following resume against the provided job description and provide comprehensive feedback.
+      // Updated prompt for resume-only analysis
+      const prompt = `You are an expert AI career coach and resume analyst. Analyze the following resume and provide comprehensive feedback to improve it.
 
-First, provide a conversational analysis with detailed insights and recommendations. Then, at the very end of your response, provide a JSON object with the exact structure specified.
+Analyze this resume and provide detailed insights, recommendations, and suggestions for improvement.
 
 Resume:
 ${resumeText}
-
-Job Description:
-${jobDescriptionText}
 
 Please provide your analysis and then end with a JSON object in this EXACT format:
 {
@@ -154,6 +253,9 @@ Please provide your analysis and then end with a JSON object in this EXACT forma
           res.write(`data: ${JSON.stringify({ text: content })}\n\n`);
         }
       }
+
+      // Increment user's analysis count on successful completion
+      await user.incrementAnalysisCount();
 
       // Signal completion
       res.write('data: {"event": "done"}\n\n');
@@ -216,6 +318,9 @@ Based on the job description, you're missing some key skills that should be high
         // Add small delay to simulate streaming
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
+
+      // Increment user's analysis count on successful completion
+      await user.incrementAnalysisCount();
 
       // Signal completion
       res.write('data: {"event": "done"}\n\n');
