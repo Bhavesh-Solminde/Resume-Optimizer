@@ -15,12 +15,14 @@ A full-stack web application that helps users optimize their resumes using AI an
 ## 🛠️ Tech Stack
 
 ### Frontend
+
 - **React 19** with Vite
 - **Tailwind CSS** for styling
 - **Dark mode** support
 - **Responsive design**
 
 ### Backend
+
 - **Node.js** with Express.js
 - **MongoDB** with Mongoose
 - **JWT Authentication**
@@ -31,17 +33,20 @@ A full-stack web application that helps users optimize their resumes using AI an
 ## 📦 Installation
 
 ### Prerequisites
+
 - Node.js (v16 or higher)
 - MongoDB (local or cloud)
 - OpenAI API key
 
 ### 1. Clone the repository
+
 ```bash
 git clone https://github.com/Bhavesh-Solminde/Resume-Optimizer.git
 cd Resume-Optimizer
 ```
 
 ### 2. Backend Setup
+
 ```bash
 cd backend
 npm install
@@ -51,6 +56,7 @@ npm start
 ```
 
 ### 3. Frontend Setup
+
 ```bash
 cd ../frontend-vite
 npm install
@@ -58,6 +64,7 @@ npm run dev
 ```
 
 ### 4. Environment Variables
+
 Copy `backend/.env.example` to `backend/.env` and configure:
 
 ```env
@@ -68,25 +75,227 @@ OPENAI_API_KEY=your-openai-api-key
 CLIENT_URL=http://localhost:5173
 ```
 
-## 🚀 Usage
+## 🚀 Getting Started
 
-1. Start MongoDB
-2. Run the backend: `cd backend && npm start`
-3. Run the frontend: `cd frontend-vite && npm run dev`
-4. Open http://localhost:5173
-5. Sign up/Login and upload your resume for analysis
+Follow these step-by-step instructions to run the Resume Optimizer website locally:
+
+### Step 1: Prerequisites
+
+Ensure you have the following installed:
+
+- **Node.js** (v16 or higher) - [Download here](https://nodejs.org/)
+- **MongoDB** - [Download here](https://www.mongodb.com/try/download/community) or use [MongoDB Atlas](https://www.mongodb.com/atlas)
+- **Git** - [Download here](https://git-scm.com/)
+
+### Step 2: Clone and Setup
+
+```bash
+# Clone the repository
+git clone https://github.com/Bhavesh-Solminde/Resume-Optimizer.git
+cd Resume-Optimizer
+
+# Install backend dependencies
+cd backend
+npm install
+
+# Install frontend dependencies
+cd ../frontend-vite
+npm install
+cd ..
+```
+
+### Step 3: Environment Configuration
+
+Create a `.env` file in the `backend` directory:
+
+```bash
+# Navigate to backend directory
+cd backend
+
+# Copy example environment file
+cp .env.example .env
+```
+
+Edit the `.env` file with your configuration:
+
+```env
+# Database Configuration
+MONGODB_URI=mongodb://localhost:27017/resume-optimizer
+
+# JWT Configuration
+JWT_SECRET=your-super-secret-jwt-key-change-in-production
+JWT_EXPIRES_IN=7d
+
+# Session Configuration
+SESSION_SECRET=your-super-secret-session-key-change-in-production
+
+# OpenAI Configuration (Required for AI features)
+OPENAI_API_KEY=your-openai-api-key-here
+
+# Server Configuration
+PORT=8080
+NODE_ENV=development
+
+# Frontend URL
+CLIENT_URL=http://localhost:5173
+```
+
+### Step 4: Start the Database
+
+#### Option A: Local MongoDB
+
+```bash
+# Start MongoDB service (Windows)
+net start MongoDB
+
+# Or start manually
+mongod --dbpath "C:\data\db"
+```
+
+#### Option B: MongoDB Atlas (Cloud)
+
+1. Create account at [MongoDB Atlas](https://www.mongodb.com/atlas)
+2. Create cluster and get connection string
+3. Update `MONGODB_URI` in `.env` file
+
+### Step 5: Start the Backend Server
+
+```bash
+# From the backend directory
+cd backend
+npm run dev
+```
+
+You should see:
+
+```
+🚀 Resume Optimizer Server started successfully
+📍 Server running on: http://0.0.0.0:8080
+✅ MongoDB connected successfully
+```
+
+### Step 6: Start the Frontend Server
+
+Open a **new terminal** and run:
+
+```bash
+# From the project root directory
+cd frontend-vite
+npm run dev
+```
+
+You should see:
+
+```
+VITE v7.1.5  ready in 840 ms
+➜  Local:   http://localhost:5173/
+```
+
+### Step 7: Access the Website
+
+1. **Frontend (Main Website)**: http://localhost:5173
+2. **Backend API**: http://localhost:8080
+3. **API Health Check**: http://localhost:8080/api/health
+
+## ✅ Verification
+
+Test that everything is working:
+
+```bash
+# Test backend API
+curl http://localhost:8080/api/health
+
+# Should return:
+# {"status":"success","message":"Resume Optimizer API is running","environment":"development"}
+```
+
+## 🛠️ Development Commands
+
+### Backend Commands
+
+```bash
+cd backend
+npm run dev          # Start development server with auto-reload
+npm start           # Start production server
+npm run lint        # Run ESLint
+npm test            # Run tests
+```
+
+### Frontend Commands
+
+```bash
+cd frontend-vite
+npm run dev         # Start development server
+npm run build       # Build for production
+npm run preview     # Preview production build
+npm run lint        # Run ESLint
+```
+
+## 🚨 Troubleshooting
+
+### Common Issues:
+
+1. **MongoDB Connection Error**
+
+   - Ensure MongoDB service is running
+   - Check `MONGODB_URI` in `.env` file
+   - Verify MongoDB is accessible on port 27017
+
+2. **Port Already in Use**
+
+   - Change `PORT` in backend `.env` file
+   - Kill existing processes: `npx kill-port 8080`
+
+3. **Missing OpenAI API Key**
+
+   - Get API key from [OpenAI Platform](https://platform.openai.com/)
+   - Add to `.env` file as `OPENAI_API_KEY`
+
+4. **CORS Errors**
+   - Ensure frontend URL is correctly set in backend CORS configuration
+   - Check `CLIENT_URL` in `.env` file
+
+### Get Help:
+
+- Check the terminal logs for detailed error messages
+- Ensure all dependencies are installed: `npm install`
+- Verify Node.js version: `node --version` (should be v16+)
 
 ## 📡 API Endpoints
 
+### Authentication Routes
+
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
-- `POST /api/analyze` - Resume analysis (streaming)
-- `POST /extract-text` - PDF text extraction
-- `GET /api/health` - Health check
+- `POST /api/auth/logout` - User logout
+- `GET /api/auth/me` - Get current user profile
+- `PUT /api/auth/profile` - Update user profile
+- `PUT /api/auth/password` - Change password
+
+### Resume Routes (Protected)
+
+- `GET /api/resumes` - Get user's resumes
+- `POST /api/resumes` - Create new resume
+- `GET /api/resumes/:id` - Get specific resume
+- `PUT /api/resumes/:id` - Update resume
+- `DELETE /api/resumes/:id` - Delete resume
+
+### Optimization Routes (Protected)
+
+- `POST /api/optimize/analyze` - Comprehensive resume analysis (streaming)
+- `POST /api/optimize/quick` - Quick ATS score check
+- `GET /api/optimize/history` - Get analysis history
+- `POST /api/optimize/feedback` - Submit feedback on analysis
+
+### Public Routes
+
+- `GET /api/health` - API health check
+- `GET /` - API welcome message
 
 ## 🎯 Features in Detail
 
 ### AI Analysis
+
 - Comprehensive resume scoring (0-100)
 - ATS compatibility checking
 - Skill gap analysis with learning resources
@@ -94,6 +303,7 @@ CLIENT_URL=http://localhost:5173
 - Actionable feedback with specific suggestions
 
 ### User Experience
+
 - Professional ATS-style report design
 - Circular progress indicators
 - Color-coded sections (strengths vs gaps)
@@ -103,33 +313,54 @@ CLIENT_URL=http://localhost:5173
 ## 🔧 Development
 
 ### Project Structure
+
 ```
 Resume-Optimizer/
-├── backend/                 # Express.js API
-│   ├── config/             # Passport configuration
-│   ├── middleware/         # Auth middleware
-│   ├── models/            # MongoDB models
-│   ├── routes/            # API routes
-│   └── server.js          # Main server file
-├── frontend-vite/          # React frontend
+├── backend/                 # Express.js API (Refactored Clean Architecture)
+│   ├── src/                # Source code
+│   │   ├── config/         # Environment, database, logging configuration
+│   │   ├── controllers/    # Request handlers with proper error management
+│   │   ├── models/         # Enhanced MongoDB models with business logic
+│   │   ├── services/       # Business logic layer (AI, optimization, parsing)
+│   │   ├── routes/         # Clean route definitions with middleware
+│   │   ├── middleware/     # Security, validation, error handling
+│   │   ├── utils/          # Validation functions and constants
+│   │   ├── tests/          # Test files
+│   │   ├── app.js          # Express application configuration
+│   │   └── server.js       # Server startup logic
+│   ├── package.json        # Dependencies and scripts
+│   └── .env                # Environment variables
+├── frontend-vite/          # React frontend with Vite
 │   ├── src/
-│   │   ├── components/    # React components
-│   │   ├── context/       # React context
-│   │   └── assets/        # Static assets
-│   └── public/            # Public files
-└── README.md
+│   │   ├── components/     # React components
+│   │   ├── context/        # React context (AuthContext)
+│   │   └── assets/         # Static assets
+│   ├── public/             # Public files
+│   ├── package.json        # Dependencies and scripts
+│   └── vite.config.js      # Vite configuration
+├── data/                   # MongoDB data directory (if local)
+└── README.md               # Project documentation
 ```
 
 ### Available Scripts
 
-#### Backend
-- `npm start` - Start production server
-- `npm run dev` - Start development server with nodemon
+#### Backend (Clean Architecture)
 
-#### Frontend
-- `npm run dev` - Start Vite dev server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
+- `npm start` - Start production server (`node src/server.js`)
+- `npm run dev` - Start development server with auto-reload (`nodemon src/server.js`)
+- `npm run dev:debug` - Start with debugging enabled
+- `npm test` - Run test suite with Jest
+- `npm run test:watch` - Run tests in watch mode
+- `npm run test:coverage` - Run tests with coverage report
+- `npm run lint` - Run ESLint for code quality
+- `npm run lint:fix` - Fix ESLint issues automatically
+
+#### Frontend (Vite + React)
+
+- `npm run dev` - Start Vite development server (hot reload)
+- `npm run build` - Build optimized production bundle
+- `npm run preview` - Preview production build locally
+- `npm run lint` - Run ESLint for React code
 
 ## 🔐 Security Features
 
@@ -143,11 +374,13 @@ Resume-Optimizer/
 ## 🌐 Deployment
 
 ### Backend (Render/Railway/Heroku)
+
 1. Set environment variables
 2. Use MongoDB Atlas for database
 3. Deploy backend first, note the URL
 
 ### Frontend (Vercel/Netlify)
+
 1. Update API endpoints to backend URL
 2. Build and deploy frontend
 
